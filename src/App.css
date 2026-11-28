@@ -2409,7 +2409,9 @@ html[data-ifc-theme="dark"] .ifc-auth-footer{border-color:#405642}
 .ifc-recovery-progress li.is-reached>span{background:#719d61}
 .ifc-recovery-progress small{color:#859187;font:400 10px/1.4 "DM Sans",sans-serif}
 .ifc-recovery-progress li[aria-current="step"] small{color:#286044;font-weight:700}
-.ifc-recovery-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:13px;border:1px solid #e5ebe2;border-radius:11px;background:#f1f5ee;color:#286044}
+.ifc-recovery-title-row{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:7px}
+.ifc-recovery-title-row [data-slot="dialog-title"]{min-width:0}
+.ifc-recovery-icon{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border:1px solid #e5ebe2;border-radius:11px;background:#f1f5ee;color:#286044}
 .ifc-recovery-email-pill,.ifc-recovery-success-note{display:flex;align-items:center;gap:8px;background:#f7f9f5;border:1px solid #e5ebe2;border-radius:8px;padding:9px 10px;margin:0 0 14px;color:#859187;font:400 11px/1.5 "DM Sans",sans-serif}
 .ifc-recovery-email-pill>svg,.ifc-recovery-success-note>svg{flex-shrink:0}
 .ifc-recovery-email-pill>span{flex:1;min-width:0;overflow-wrap:anywhere;color:#34483a}
@@ -2430,7 +2432,8 @@ html[data-ifc-theme="dark"] .ifc-auth-footer{border-color:#405642}
 .ifc-recovery-match.is-match{color:#568052}
 .ifc-recovery-match.is-mismatch{color:#a45d53}
 .ifc-recovery-success{text-align:center;animation:ifc-auth-mode-in .18s ease-out both;padding:8px 0 2px}
-.ifc-recovery-success-icon{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 18px;border-radius:50%;color:#568052;background:#f1f5ee;animation:ifc-recovery-success-in .35s ease-out both}
+.ifc-recovery-success .ifc-recovery-title-row{justify-content:center;text-align:left}
+.ifc-recovery-success-icon{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;margin:0;border-radius:50%;color:#568052;background:#f1f5ee;animation:ifc-recovery-success-in .35s ease-out both}
 .ifc-recovery-success-note{text-align:left;color:#465c49;margin:17px 0}
 @keyframes ifc-recovery-success-in{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 html[data-ifc-theme="dark"] .ifc-recovery-link,html[data-ifc-theme="dark"] .ifc-recovery-progress li[aria-current="step"] small{color:#c5e0b8}

@@ -8,8 +8,10 @@ import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 export function RecoveryHeading({ icon: Icon, title, description }) {
   return (
     <div className="ifc-auth-heading ifc-recovery-heading">
-      <span className="ifc-recovery-icon"><Icon size={22} aria-hidden="true" /></span>
-      <DialogTitle>{title}</DialogTitle>
+      <div className="ifc-recovery-title-row">
+        <span className="ifc-recovery-icon"><Icon size={22} aria-hidden="true" /></span>
+        <DialogTitle>{title}</DialogTitle>
+      </div>
       <DialogDescription>{description}</DialogDescription>
     </div>
   );
