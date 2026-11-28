@@ -226,7 +226,7 @@ function App() {
     setLogoutPhase("pending");
 
     // Begin invalidation immediately; the visual hold must never delay the API.
-    const minimum = new Promise((resolve) => window.setTimeout(resolve, reduceLogoutMotion ? 0 : 350));
+    const minimum = new Promise((resolve) => window.setTimeout(resolve, reduceLogoutMotion ? 0 : 3000));
     try {
       const [confirmed] = await Promise.all([logout(), minimum]);
       setLogoutPhase(confirmed ? "success" : "unconfirmed");
