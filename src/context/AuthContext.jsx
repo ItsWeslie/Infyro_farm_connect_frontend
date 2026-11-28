@@ -89,6 +89,18 @@ export function AuthProvider({ children }) {
     return authApi.signup({ name: name.trim(), email: email.trim(), password });
   };
 
+  const forgotPassword = (email) => authApi.forgotPassword(email.trim());
+
+  const verifyOtp = (email, otp) => authApi.verifyOtp(email.trim(), otp);
+
+  const resetPassword = async (payload) => {
+    const result = await authApi.resetPassword(payload);
+    // The reset endpoint revokes sessions and clears authentication cookies.
+    // Do not make an additional logout request or automatically sign in.
+    clearSession();
+    return result;
+  };
+
   const logout = async () => {
     try {
       await authApi.logout();
@@ -114,6 +126,9 @@ export function AuthProvider({ children }) {
       loading,
       login,
       signup,
+      forgotPassword,
+      verifyOtp,
+      resetPassword,
       logout,
       logoutAll,
     }}>

@@ -68,6 +68,9 @@ function isPublicAuthEndpoint(endpoint) {
     `${AUTH_BASE}/signup`,
     `${AUTH_BASE}/refresh`,
     `${AUTH_BASE}/logout`,
+    `${AUTH_BASE}/forgot-password`,
+    `${AUTH_BASE}/verify-otp`,
+    `${AUTH_BASE}/reset-password`,
   ].includes(endpoint);
 }
 
@@ -162,6 +165,18 @@ export const authApi = {
     return response;
   },
   signup: (payload) => apiRequest(`${AUTH_BASE}/signup`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  }),
+  forgotPassword: (email) => apiRequest(`${AUTH_BASE}/forgot-password`, {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  }),
+  verifyOtp: (email, otp) => apiRequest(`${AUTH_BASE}/verify-otp`, {
+    method: "POST",
+    body: JSON.stringify({ email, otp }),
+  }),
+  resetPassword: (payload) => apiRequest(`${AUTH_BASE}/reset-password`, {
     method: "POST",
     body: JSON.stringify(payload),
   }),

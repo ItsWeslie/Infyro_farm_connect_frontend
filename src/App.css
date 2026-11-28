@@ -2395,3 +2395,57 @@ html[data-ifc-theme="dark"] .ifc-auth-footer{border-color:#405642}
 .ifc-auth-dialog:has(#ifc-auth-name) .ifc-auth-submit{min-height:40px}
 .ifc-auth-dialog:has(#ifc-auth-name) .ifc-auth-footer{margin-top:12px;padding-top:10px}
 @media(max-width:420px){.ifc-auth-dialog.ifc-shadcn-dialog-content:has(#ifc-auth-name){padding:16px 18px}.ifc-auth-dialog:has(#ifc-auth-name) .ifc-auth-heading [data-slot="dialog-title"]{font-size:21px}}
+
+/* Password recovery: extends the shared authentication dialog and theme. */
+.ifc-recovery-forgot-row{display:flex;justify-content:flex-end;margin-top:-5px}
+.ifc-recovery-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;color:#286044;font:700 11px/1.5 "DM Sans",sans-serif;cursor:pointer;padding:3px 0;border-radius:4px}
+.ifc-recovery-link:hover:not(:disabled){text-decoration:underline}
+.ifc-recovery-link:disabled{opacity:.55;cursor:not-allowed}
+.ifc-recovery-link:focus-visible{outline:2px solid #79a071;outline-offset:2px}
+.ifc-recovery-screen{animation:ifc-auth-mode-in .18s ease-out both}
+.ifc-recovery-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;list-style:none;margin:0 0 18px;padding:0}
+.ifc-recovery-progress li{min-width:0;display:grid;gap:6px}
+.ifc-recovery-progress li>span{height:3px;border-radius:4px;background:#dfe7dc}
+.ifc-recovery-progress li.is-reached>span{background:#719d61}
+.ifc-recovery-progress small{color:#859187;font:400 10px/1.4 "DM Sans",sans-serif}
+.ifc-recovery-progress li[aria-current="step"] small{color:#286044;font-weight:700}
+.ifc-recovery-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:13px;border:1px solid #e5ebe2;border-radius:11px;background:#f1f5ee;color:#286044}
+.ifc-recovery-email-pill,.ifc-recovery-success-note{display:flex;align-items:center;gap:8px;background:#f7f9f5;border:1px solid #e5ebe2;border-radius:8px;padding:9px 10px;margin:0 0 14px;color:#859187;font:400 11px/1.5 "DM Sans",sans-serif}
+.ifc-recovery-email-pill>svg,.ifc-recovery-success-note>svg{flex-shrink:0}
+.ifc-recovery-email-pill>span{flex:1;min-width:0;overflow-wrap:anywhere;color:#34483a}
+.ifc-recovery-email-pill .ifc-recovery-link{flex-shrink:0}
+.ifc-recovery-otp{position:relative;min-width:0}
+.ifc-recovery-otp .ifc-recovery-otp-native{position:absolute;inset:0;width:100%;height:100%;opacity:0;z-index:1;cursor:text;font-size:16px}
+.ifc-recovery-otp-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;pointer-events:none}
+.ifc-recovery-otp-slot{display:grid;place-items:center;min-width:0;height:45px;border:1px solid #dfe7dc;border-radius:8px;background:#fff;color:#34483a;font:700 19px/1 Manrope,sans-serif;transition:border-color .15s,box-shadow .15s}
+.ifc-recovery-otp-slot.is-separated{margin-left:3px}
+.ifc-recovery-otp-slot>span{font-weight:400;color:#9aa59a}
+.ifc-recovery-otp:focus-within .ifc-recovery-otp-slot.is-active{border-color:#88a982;box-shadow:0 0 0 3px #79a07125}
+.ifc-recovery-otp[data-invalid] .ifc-recovery-otp-slot{border-color:#c98e83}
+.ifc-recovery-otp:has(input:disabled){opacity:.7}
+.ifc-recovery-timer,.ifc-recovery-resend{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font:400 11px/1.5 "DM Sans",sans-serif;color:#859187;text-align:center;font-variant-numeric:tabular-nums}
+.ifc-recovery-timer>svg{flex-shrink:0}
+.ifc-recovery-notice{margin:0 0 12px;padding:8px 10px;border:1px solid #e5ebe2;border-radius:8px;background:#f7f9f5;color:#465c49;font:400 11px/1.5 "DM Sans",sans-serif}
+.ifc-recovery-match{min-height:12px;margin:-5px 0 0;font:400 10px/1.4 "DM Sans",sans-serif}
+.ifc-recovery-match.is-match{color:#568052}
+.ifc-recovery-match.is-mismatch{color:#a45d53}
+.ifc-recovery-success{text-align:center;animation:ifc-auth-mode-in .18s ease-out both;padding:8px 0 2px}
+.ifc-recovery-success-icon{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 18px;border-radius:50%;color:#568052;background:#f1f5ee;animation:ifc-recovery-success-in .35s ease-out both}
+.ifc-recovery-success-note{text-align:left;color:#465c49;margin:17px 0}
+@keyframes ifc-recovery-success-in{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+html[data-ifc-theme="dark"] .ifc-recovery-link,html[data-ifc-theme="dark"] .ifc-recovery-progress li[aria-current="step"] small{color:#c5e0b8}
+html[data-ifc-theme="dark"] .ifc-recovery-progress li>span{background:#405642}
+html[data-ifc-theme="dark"] .ifc-recovery-progress li.is-reached>span{background:#9fca8f}
+html[data-ifc-theme="dark"] .ifc-recovery-progress small,html[data-ifc-theme="dark"] .ifc-recovery-timer,html[data-ifc-theme="dark"] .ifc-recovery-resend{color:#b2c0ac}
+html[data-ifc-theme="dark"] .ifc-recovery-icon,html[data-ifc-theme="dark"] .ifc-recovery-email-pill,html[data-ifc-theme="dark"] .ifc-recovery-success-note,html[data-ifc-theme="dark"] .ifc-recovery-notice{background:#1a271e;border-color:#405642;color:#b2c0ac}
+html[data-ifc-theme="dark"] .ifc-recovery-icon{color:#c5e0b8}
+html[data-ifc-theme="dark"] .ifc-recovery-email-pill>span{color:#e5f0dc}
+html[data-ifc-theme="dark"] .ifc-recovery-otp-slot{background:#26352a;border-color:#405642;color:#e5f0dc}
+html[data-ifc-theme="dark"] .ifc-recovery-otp-slot>span{color:#8fa08b}
+html[data-ifc-theme="dark"] .ifc-recovery-otp:focus-within .ifc-recovery-otp-slot.is-active{border-color:#83ad76;box-shadow:0 0 0 3px #83ad7620}
+html[data-ifc-theme="dark"] .ifc-recovery-otp[data-invalid] .ifc-recovery-otp-slot{border-color:#a9796b}
+html[data-ifc-theme="dark"] .ifc-recovery-match.is-match,html[data-ifc-theme="dark"] .ifc-recovery-success-icon{color:#9fca8f}
+html[data-ifc-theme="dark"] .ifc-recovery-match.is-mismatch{color:#f0a89d}
+html[data-ifc-theme="dark"] .ifc-recovery-success-icon{background:#344b35}
+@media(max-width:420px){.ifc-recovery-otp-slots{gap:4px}.ifc-recovery-otp-slot{height:41px}.ifc-recovery-progress{gap:5px}}
+@media(prefers-reduced-motion:reduce){.ifc-recovery-screen,.ifc-recovery-success,.ifc-recovery-success-icon{animation:none}.ifc-recovery-otp-slot{transition:none}}

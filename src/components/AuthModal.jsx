@@ -2,49 +2,19 @@ import { useRef, useState } from "react";
 import UseAnimations from "react-useanimations";
 import alertCircle from "react-useanimations/lib/alertCircle";
 import arrowRight from "react-useanimations/lib/arrowRight";
-import { ArrowRight, CheckCircle2, Circle, Eye, EyeOff, LoaderCircle, Lock, Mail, User, X } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, Mail, User, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { Input } from "./ui/input";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
+import { PasswordRecovery } from "./auth/PasswordRecovery";
+import { PasswordRequirements } from "./auth/PasswordRequirements";
 
 const allowedPassword = /^[A-Za-z0-9!@#$%^&*()]{8,128}$/;
-const PASSWORD_HELP = "Use only letters, numbers and these special characters: !@#$%^&*()";
-
-function PasswordRequirements({ password }) {
-  const rules = [
-    ["At least 8 characters", password.length >= 8],
-    ["Uppercase and lowercase letters", /[A-Z]/.test(password) && /[a-z]/.test(password)],
-    ["At least one number", /[0-9]/.test(password)],
-    ["At least one special character", /[!@#$%^&*()]/.test(password)],
-  ];
-  const met = rules.filter(([, valid]) => valid).length;
-  const validCharacters = /^[A-Za-z0-9!@#$%^&*()]*$/.test(password);
-  return (
-    <div className="ifc-auth-requirements" id="ifc-auth-password-rules">
-      <div className="ifc-auth-requirements-head">
-        <strong>Password requirements</strong>
-        <span className={met === 4 && validCharacters ? "is-met" : ""} aria-live="polite">{met}/4 met</span>
-      </div>
-      <div className="ifc-auth-requirements-meter" aria-hidden="true">
-        {rules.map(([label], index) => <i key={label} className={index < met ? "is-met" : ""} />)}
-      </div>
-      <ul>
-        {rules.map(([label, valid]) => (
-          <li key={label} className={valid ? "is-met" : ""}>
-            {valid ? <CheckCircle2 size={13} aria-hidden="true" /> : <Circle size={13} aria-hidden="true" />}
-            <span className="sr-only">{valid ? "Met: " : "Not met: "}</span>{label}
-          </li>
-        ))}
-      </ul>
-      <p className={!validCharacters ? "is-invalid" : ""}>{PASSWORD_HELP}</p>
-    </div>
-  );
-}
-
 function AuthForm({ defaultMode, submitting, setSubmitting, onClose, onAuthSuccess }) {
   const [mode, setMode] = useState(defaultMode === "signup" ? "signup" : "login");
+  const [recovering, setRecovering] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -61,6 +31,23 @@ function AuthForm({ defaultMode, submitting, setSubmitting, onClose, onAuthSucce
     setError("");
     setPassword("");
     setShowPassword(false);
+  }
+
+  function openRecovery() {
+    if (submitting || requestPending.current) return;
+    setPassword("");
+    setShowPassword(false);
+    setError("");
+    setRecovering(true);
+  }
+
+  function returnToLogin(recoveryEmail) {
+    setEmail(recoveryEmail || "");
+    setPassword("");
+    setShowPassword(false);
+    setError("");
+    setMode("login");
+    setRecovering(false);
   }
 
   async function handleSubmit(event) {
@@ -116,6 +103,10 @@ function AuthForm({ defaultMode, submitting, setSubmitting, onClose, onAuthSucce
         </div>
         <button type="button" className="ifc-auth-close" aria-label="Close dialog" data-tooltip="Close dialog" disabled={submitting} onClick={onClose}><X size={19} aria-hidden="true" /></button>
       </div>
+      {recovering ? (
+        <PasswordRecovery initialEmail={email} submitting={submitting} setSubmitting={setSubmitting} onBackToLogin={returnToLogin} />
+      ) : (
+      <>
       <div className="ifc-auth-heading" key={mode}>
         <DialogTitle>{isSignup ? "Let's grow together" : "Welcome back"}</DialogTitle>
         <DialogDescription>{isSignup ? "Create an account to start your farming journey." : "Sign in to manage your farm workspace."}</DialogDescription>
@@ -165,6 +156,11 @@ function AuthForm({ defaultMode, submitting, setSubmitting, onClose, onAuthSucce
                 </button>
               </div>
             </div>
+            {!isSignup && (
+              <div className="ifc-recovery-forgot-row">
+                <button type="button" className="ifc-recovery-link" disabled={submitting} onClick={openRecovery}>Forgot password?</button>
+              </div>
+            )}
             {isSignup && <PasswordRequirements password={password} />}
             <button type="submit" className="button-primary ifc-auth-submit" disabled={submitting}>
               {submitting ? <><LoaderCircle size={16} className="ifc-auth-spinner" aria-hidden="true" />{phase === "creating" ? "Creating your account…" : "Signing in…"}</> : <>{isSignup ? "Create account" : "Sign in"}<UseAnimations animation={arrowRight} size={18} interaction="hover" strokeColor="currentColor" render={(eventProps, animationProps) => <span {...eventProps} {...animationProps} aria-hidden="true" />} /></>}
@@ -176,6 +172,8 @@ function AuthForm({ defaultMode, submitting, setSubmitting, onClose, onAuthSucce
         <span>{isSignup ? "Already have an account?" : "New to Infyro Farms?"}</span>
         <button type="button" disabled={submitting} onClick={() => switchMode(isSignup ? "login" : "signup")}>{isSignup ? "Sign in" : "Create account"}<ArrowRight size={12} aria-hidden="true" /></button>
       </div>
+      </>
+      )}
     </>
   );
 }
