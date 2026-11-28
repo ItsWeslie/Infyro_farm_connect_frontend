@@ -6,9 +6,11 @@ import { DialogTitle, DialogDescription } from "../ui/dialog";
 export function PasswordResetSuccess({ onContinue }) {
   return (
     <div className="ifc-recovery-success">
-      <span className="ifc-recovery-success-icon"><CheckCircle2 size={44} aria-hidden="true" /></span>
       <div className="ifc-auth-heading">
-        <DialogTitle>Password reset successful</DialogTitle>
+        <div className="ifc-recovery-title-row">
+          <span className="ifc-recovery-success-icon"><CheckCircle2 size={25} aria-hidden="true" /></span>
+          <DialogTitle>Password reset successful</DialogTitle>
+        </div>
         <DialogDescription>Your password has been updated. You can now sign in using your new password.</DialogDescription>
       </div>
       <div className="ifc-recovery-success-note"><ShieldCheck size={20} aria-hidden="true" /><span>For your security, previous sessions have been signed out.</span></div>
