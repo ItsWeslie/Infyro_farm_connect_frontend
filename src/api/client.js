@@ -182,9 +182,9 @@ export const authApi = {
   }),
   validate: () => apiRequest(`${AUTH_BASE}/validate`, { method: "GET" }),
   refresh: refreshAccessToken,
-  logout: async () => {
+  logout: async (signal) => {
     try {
-      return await apiRequest(`${AUTH_BASE}/logout`, { method: "POST" });
+      return await apiRequest(`${AUTH_BASE}/logout`, { method: "POST", signal });
     } finally {
       clearAccessToken();
     }

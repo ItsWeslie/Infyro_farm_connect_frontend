@@ -101,15 +101,20 @@ export function AuthProvider({ children }) {
     return result;
   };
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
     try {
-      await authApi.logout();
+      await authApi.logout(controller.signal);
+      return true;
     } catch {
-      // Always clear local authentication, even when the backend is unavailable.
+      // Clear local authentication even when server revocation is unconfirmed.
+      return false;
     } finally {
+      window.clearTimeout(timeout);
       clearSession();
     }
-  };
+  }, [clearSession]);
 
   const logoutAll = async () => {
     try {

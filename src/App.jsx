@@ -1,4 +1,6 @@
 import { useCallback, useState, useEffect, useRef } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { LogoutTransition } from "./components/auth/LogoutTransition";
 import UseAnimations from "react-useanimations";
 import animatedChevronDown from "react-useanimations/lib/chevronDown";
 import animatedSidebar from "react-useanimations/lib/sidebar";
@@ -206,10 +208,40 @@ function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [topProfileOpen, setTopProfileOpen] = useState(false);
   const { toast, notify, dismissToast } = useToast();
+  const [logoutPhase, setLogoutPhase] = useState("idle");
+  const logoutPending = useRef(false);
+  const reduceLogoutMotion = useReducedMotion();
+  const logoutTransitionActive = logoutPhase !== "idle";
+  const showLogoutOverlay = logoutPhase !== "idle" && logoutPhase !== "reveal";
+
   const handleLogout = useCallback(async () => {
-    await logout();
-    notify("Signed out successfully");
-  }, [logout, notify]);
+    if (logoutPending.current) return;
+    logoutPending.current = true;
+    setProfileOpen(false);
+    setTopProfileOpen(false);
+    setNotificationsOpen(false);
+    setMobileNav(false);
+    setAuthModalOpen(false);
+    dismissToast();
+    setLogoutPhase("pending");
+
+    // Begin invalidation immediately; the visual hold must never delay the API.
+    const minimum = new Promise((resolve) => window.setTimeout(resolve, reduceLogoutMotion ? 0 : 350));
+    try {
+      const [confirmed] = await Promise.all([logout(), minimum]);
+      setLogoutPhase(confirmed ? "success" : "unconfirmed");
+      await new Promise((resolve) => window.setTimeout(resolve, reduceLogoutMotion ? 0 : confirmed ? 550 : 850));
+      window.scrollTo({ top: 0, behavior: "instant" });
+      setLogoutPhase("reveal");
+      if (!confirmed) {
+        notify("Local sign-out completed, but the server could not confirm session revocation. Your session may still be active.", "warning", { duration: 9000 });
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, reduceLogoutMotion ? 0 : 400));
+    } finally {
+      setLogoutPhase("idle");
+      logoutPending.current = false;
+    }
+  }, [logout, dismissToast, notify, reduceLogoutMotion]);
   const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
   const [notificationPreview, setNotificationPreview] = useState([]);
   const [notificationSummaryLoading, setNotificationSummaryLoading] = useState(false);
@@ -391,13 +423,23 @@ function App() {
   if (!isAuthenticated) {
     return (
       <>
-        <LandingPage theme={theme} setTheme={setTheme} />
-        <ToastViewport toast={toast} onDismiss={dismissToast} />
+        <motion.div
+          className="ifc-logout-landing"
+          initial={false}
+          animate={{ opacity: showLogoutOverlay && !reduceLogoutMotion ? 0.35 : 1 }}
+          transition={{ duration: reduceLogoutMotion ? 0 : 0.4, ease: "easeOut" }}
+          inert={showLogoutOverlay}
+        >
+          <LandingPage theme={theme} setTheme={setTheme} />
+          <ToastViewport toast={toast} onDismiss={dismissToast} />
+        </motion.div>
+        <LogoutTransition phase={logoutPhase} />
       </>
     );
   }
   return (
-    <div className={"app-shell ifc-refined-shell" + (sidebarCollapsed ? " sidebar-collapsed" : "")}>
+    <>
+    <div className={"app-shell ifc-refined-shell" + (sidebarCollapsed ? " sidebar-collapsed" : "") + (logoutTransitionActive ? " ifc-logout-dashboard" : "")} inert={logoutTransitionActive}>
       {mobileNav && (
         <button
           className="mobile-scrim"
@@ -536,6 +578,7 @@ function App() {
                   <Settings size={16} /> Settings
                 </button>
                 <button
+                  disabled={logoutTransitionActive}
                   onClick={async () => {
                     setProfileOpen(false);
                     await handleLogout();
@@ -724,6 +767,7 @@ function App() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
+                    disabled={logoutTransitionActive}
                     onSelect={() => {
                       void handleLogout();
                     }}
@@ -839,6 +883,8 @@ function App() {
         onAuthSuccess={() => notify("Signed in to IFC Backend!")}
       />
     </div>
+    <LogoutTransition phase={logoutPhase} />
+    </>
   );
 }
 const workspaceData = {
