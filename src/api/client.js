@@ -74,7 +74,7 @@ function isPublicAuthEndpoint(endpoint) {
   ].includes(endpoint);
 }
 
-async function send(endpoint, options = {}, { withAuth = true } = {}) {
+async function send(endpoint, options = {}, { withAuth = true, credentials = "include", requireJson = false } = {}) {
   const headers = {
     Accept: "application/json",
     ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -84,8 +84,11 @@ async function send(endpoint, options = {}, { withAuth = true } = {}) {
   const response = await fetch(`${BASE_URL}${endpoint}`, {
     ...options,
     headers,
-    credentials: "include",
+    credentials,
   });
+  if (requireJson && response.ok && !(response.headers.get("content-type") || "").includes("application/json")) {
+    throw new Error("Unexpected contact API response.");
+  }
   const data = await parseResponse(response);
   if (!response.ok) throw createApiError(response, data);
   return data;
@@ -195,6 +198,20 @@ export const authApi = {
     } finally {
       clearAccessToken();
     }
+  },
+};
+
+// Public contact API: no session credentials, access token, or automatic retry.
+export const contactApi = {
+  submit: async (payload) => {
+    const response = await send("/ifc/v1/contact", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }, { withAuth: false, credentials: "omit", requireJson: true });
+    if (typeof response?.message !== "string" || !response.message.trim()) {
+      throw new Error("Unexpected contact API response.");
+    }
+    return response;
   },
 };
 

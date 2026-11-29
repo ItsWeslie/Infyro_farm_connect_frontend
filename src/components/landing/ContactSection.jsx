@@ -1,15 +1,26 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { List, Mail, MapPin, MessageSquare, MessageSquareText, Phone, Send, UserRound } from "lucide-react";
+import { List, LoaderCircle, Mail, MapPin, MessageSquare, MessageSquareText, Phone, Send, UserRound } from "lucide-react";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../ui/select";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
+import { contactApi } from "../../api/client";
 import "./ContactSection.css";
 
 const contactEmail = "info@infyroinc.com";
 const subjects = ["General enquiry", "Product support", "Feedback or suggestion", "Partnership or collaboration", "Other"];
+const limits = { name: 100, email: 254, message: 2000 };
+const contactFields = ["name", "email", "subject", "message"];
+
+function submissionError(error) {
+  if (error.status === 429) return "Too many messages have been submitted. Please try again later.";
+  if (error.status === 503) return "We couldn't send your message right now. Please try again later.";
+  if (error.status === 400) return "Please review your details and try again.";
+  if (error.status === 403 || error.status === 401 || error.status === 404) return "The contact service is currently unavailable. Please email us directly.";
+  return "We couldn't confirm your submission. Your message has been kept in the form. Please contact us directly if you are unsure whether it was received.";
+}
 
 function Landscape() {
   return <div className="ifc-nc-landscape" aria-hidden="true">
@@ -54,6 +65,8 @@ function Field({ name, label, icon: Icon, error, children }) {
 
 export function ContactSection({ contactForm, setContactForm, setContactToast }) {
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const submissionLock = useRef(false);
   const reduced = useReducedMotion();
   const animate = !reduced && typeof IntersectionObserver !== "undefined";
   const entrance = delay => ({
@@ -68,6 +81,7 @@ export function ContactSection({ contactForm, setContactForm, setContactToast })
   }
 
   function updateField(name, value) {
+    if (submissionLock.current) return;
     setContactForm(current => ({ ...current, [name]: value }));
     setErrors(current => {
       if (!current[name]) return current;
@@ -80,30 +94,53 @@ export function ContactSection({ contactForm, setContactForm, setContactToast })
   function fieldProps(name) {
     return {
       id: "ifc-nc-" + name, name, value: contactForm[name] ?? "", onChange: change, className: "ifc-nc-control",
-      required: true, "aria-invalid": !!errors[name],
+      required: true, disabled: submitting, maxLength: limits[name], "aria-invalid": !!errors[name],
       "aria-describedby": errors[name] ? "ifc-nc-" + name + "-error" : undefined,
     };
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    const { name, email, subject, message } = Object.fromEntries(["name","email","subject","message"].map(key => [key, (contactForm[key] ?? "").trim()]));
+    if (submissionLock.current) return;
+
+    const payload = Object.fromEntries(contactFields.map(key => [key, (contactForm[key] ?? "").trim()]));
+    const { name, email, subject, message } = payload;
     const next = {};
     if (!name) next.name = "Enter your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Enter a valid email address.";
+    else if (name.length > limits.name) next.name = "Name must not exceed 100 characters.";
+    if (!/^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) || email.length > limits.email) next.email = "Enter a valid email address.";
     if (!subjects.includes(subject)) next.subject = "Select a subject.";
     if (!message) next.message = "Enter your message.";
+    else if (message.length > limits.message) next.message = "Message must not exceed 2,000 characters.";
     setErrors(next);
     if (Object.keys(next).length) {
-      const first = Object.keys(next)[0];
-      document.getElementById("ifc-nc-" + first)?.focus();
+      document.getElementById("ifc-nc-" + Object.keys(next)[0])?.focus();
       setContactToast({ type: "error", message: "Please review the highlighted fields." });
       return;
     }
-    const emailSubject = encodeURIComponent("Infyro Farms — " + subject);
-    const body = encodeURIComponent("Name: " + name + "\nEmail: " + email + "\n\nMessage:\n" + message);
-    setContactToast({ type: "success", message: "Your email app should open. Please review and send your message there." });
-    window.location.href = "mailto:" + contactEmail + "?subject=" + emailSubject + "&body=" + body;
+
+    submissionLock.current = true;
+    setSubmitting(true);
+    setContactToast(null);
+    try {
+      await contactApi.submit(payload);
+      setContactForm({ name: "", email: "", subject: "", message: "" });
+      setContactToast({ type: "success", message: "Your message has been submitted. Thank you for contacting the Infyro team!" });
+    } catch (error) {
+      if (error.status === 400 && Array.isArray(error.data?.fieldErrors)) {
+        const serverErrors = {};
+        for (const item of error.data.fieldErrors) {
+          if (contactFields.includes(item?.field) && typeof item.message === "string") {
+            serverErrors[item.field] = item.message;
+          }
+        }
+        setErrors(serverErrors);
+      }
+      setContactToast({ type: "error", message: submissionError(error) });
+    } finally {
+      submissionLock.current = false;
+      setSubmitting(false);
+    }
   }
 
   return <section className="ifc-nature-contact" id="contact" aria-labelledby="landing-contact-title">
@@ -119,14 +156,14 @@ export function ContactSection({ contactForm, setContactForm, setContactToast })
           <ContactDetail icon={MapPin} title="Our Location" value="Tiruchirapalli, Tamil Nadu, India" />
         </div>
       </motion.div>
-      <motion.form className="ifc-nc-form" onSubmit={submit} noValidate aria-labelledby="ifc-nc-form-title" {...entrance(.1)}>
-        <div className="ifc-nc-form-head"><span className="ifc-nc-symbol"><MessageSquareText size={25} strokeWidth={1.8} aria-hidden="true" /></span><div><h3 id="ifc-nc-form-title">Send Us a Message</h3><p>Fill in the details below to prepare your message.</p></div></div>
+      <motion.form className="ifc-nc-form" onSubmit={submit} noValidate aria-busy={submitting} aria-labelledby="ifc-nc-form-title" {...entrance(.1)}>
+        <div className="ifc-nc-form-head"><span className="ifc-nc-symbol"><MessageSquareText size={25} strokeWidth={1.8} aria-hidden="true" /></span><div><h3 id="ifc-nc-form-title">Send Us a Message</h3><p>Fill in the details below to send your message.</p></div></div>
         <div className="ifc-nc-field-row">
           <Field name="name" label="Full Name" icon={UserRound} error={errors.name}><Input {...fieldProps("name")} type="text" autoComplete="name" placeholder="Your name" /></Field>
           <Field name="email" label="Email Address" icon={Mail} error={errors.email}><Input {...fieldProps("email")} type="email" autoComplete="email" placeholder="Your email" /></Field>
         </div>
         <Field name="subject" label="Subject" icon={List} error={errors.subject}>
-          <Select name="subject" required value={contactForm.subject ?? ""} onValueChange={value => updateField("subject", value)}>
+          <Select name="subject" required disabled={submitting} value={contactForm.subject ?? ""} onValueChange={value => updateField("subject", value)}>
             <SelectTrigger id="ifc-nc-subject" className="ifc-nc-control ifc-nc-subject-trigger" aria-invalid={!!errors.subject} aria-describedby={errors.subject ? "ifc-nc-subject-error" : undefined} aria-required="true">
               <SelectValue placeholder="Select a subject" />
             </SelectTrigger>
@@ -136,8 +173,10 @@ export function ContactSection({ contactForm, setContactForm, setContactToast })
           </Select>
         </Field>
         <Field name="message" label="Message" icon={MessageSquare} error={errors.message}><Textarea {...fieldProps("message")} rows={5} placeholder="Write your message..." /></Field>
-        <Button type="submit" className="ifc-nc-submit"><Send size={19} aria-hidden="true" />Send Message</Button>
-        <p className="ifc-nc-note">Your email app will open so you can review and send the message.</p>
+        <Button type="submit" className="ifc-nc-submit" disabled={submitting}>
+          {submitting ? <><LoaderCircle size={19} className="ifc-nc-spinner" aria-hidden="true" />Sending message…</> : <><Send size={19} aria-hidden="true" />Send Message</>}
+        </Button>
+        <p className="ifc-nc-note" role="status" aria-live="polite">{submitting ? "Sending your message to the Infyro team…" : "Your message will be sent directly to the Infyro team."}</p>
       </motion.form>
     </div>
   </section>;
